@@ -5,9 +5,16 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Az előnézeten minden ajtó nyitható, az éles oldalon nem.
+# Az előnézeten minden ajtó nyitható, az éles oldalon nem. Az UNLOCK_ALL a szervernek szól
+# (/api), hogy ott se dobja el a még nem nyitható napokat.
 [context.deploy-preview.environment]
   VITE_UNLOCK_ALL = "true"
+  UNLOCK_ALL = "true"
+
+# A szerveres mentés függvényei (netlify/functions). A PIN_PEPPER titkot a Netlify felületén kell
+# beállítani (Site configuration → Environment variables), nem ebben a fájlban.
+[functions]
+  directory = "netlify/functions"
 
 [[redirects]]
   from = "/*"

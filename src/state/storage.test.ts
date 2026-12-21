@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { emptySave, progressReducer, type SaveData } from './progress'
 import {
+  clearCloudSession,
+  CLOUD_KEY,
+  loadCloudSession,
   loadSave,
   loadSettings,
   parseSave,
+  saveCloudSession,
   SAVE_KEY,
   saveSave,
   saveSettings,
@@ -181,5 +185,31 @@ describe('beállítások', () => {
     window.localStorage.removeItem(SAVE_KEY)
     expect(loadSettings()).toMatchObject({ lang: 'en', catName: 'Cirmi', catCoat: 'gray' })
     expect(loadSave()).toEqual(emptySave())
+  })
+})
+
+describe('szerveres munkamenet', () => {
+  test('elmenti és visszatölti a becenevet és a tokent, a PIN-t nem', () => {
+    expect(loadCloudSession()).toBeNull()
+    saveCloudSession({ nickname: 'Mázli', token: 'abc123' })
+    expect(loadCloudSession()).toEqual({ nickname: 'Mázli', token: 'abc123' })
+    expect(window.localStorage.getItem(CLOUD_KEY)).not.toMatch(/pin/i)
+  })
+
+  test('hibás tartalomra null, és a kijelentkezés törli', () => {
+    window.localStorage.setItem(CLOUD_KEY, '{nem json')
+    expect(loadCloudSession()).toBeNull()
+    window.localStorage.setItem(CLOUD_KEY, JSON.stringify({ nickname: 'Mázli' }))
+    expect(loadCloudSession()).toBeNull()
+
+    saveCloudSession({ nickname: 'Mázli', token: 'abc123' })
+    clearCloudSession()
+    expect(loadCloudSession()).toBeNull()
+  })
+
+  test('az előrehaladás törlése (a mentés kulcsa) nem érinti a munkamenetet', () => {
+    saveCloudSession({ nickname: 'Mázli', token: 'abc123' })
+    window.localStorage.removeItem(SAVE_KEY)
+    expect(loadCloudSession()).not.toBeNull()
   })
 })

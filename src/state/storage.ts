@@ -4,6 +4,8 @@ import { defaultSettings, sanitizeSettings, type Settings } from './settings'
 /** Az egyetlen modul, amely a localStorage-hoz nyúl. Minden hívás try/catch-ben van. */
 export const SAVE_KEY = 'advent-2026:v1'
 export const SETTINGS_KEY = 'advent-2026:settings'
+/** A szerveres mentés munkamenete (becenév + token). Külön kulcson, az előrehaladás törlése nem érinti. */
+export const CLOUD_KEY = 'advent-2026:cloud'
 
 const CURRENT_VERSION = 1
 
@@ -107,4 +109,37 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings): boolean {
   return writeRaw(SETTINGS_KEY, JSON.stringify(settings))
+}
+
+/** A szerveres mentés munkamenete: a becenév és a szervertől kapott token (a PIN soha nem tárolódik). */
+export interface CloudSession {
+  nickname: string
+  token: string
+}
+
+export function loadCloudSession(): CloudSession | null {
+  const text = readRaw(CLOUD_KEY)
+  if (!text) return null
+  try {
+    const data: unknown = JSON.parse(text)
+    if (!isRecord(data)) return null
+    const { nickname, token } = data
+    return typeof nickname === 'string' && nickname !== '' && typeof token === 'string' && token !== ''
+      ? { nickname, token }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function saveCloudSession(session: CloudSession): boolean {
+  return writeRaw(CLOUD_KEY, JSON.stringify({ nickname: session.nickname, token: session.token }))
+}
+
+export function clearCloudSession(): void {
+  try {
+    window.localStorage.removeItem(CLOUD_KEY)
+  } catch {
+    // Privát mód: nincs mit törölni.
+  }
 }
