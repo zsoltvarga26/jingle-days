@@ -15,6 +15,7 @@ import { doorLayout } from './content/layout'
 import { I18nProvider } from './i18n/I18nContext'
 import { countdownTarget, firstDoorDate, isBeforeStart, isUnlockAll, useToday } from './lib/dates'
 import { useElementHeight } from './lib/useElementHeight'
+import { CloudProvider } from './state/CloudContext'
 import { ProgressProvider } from './state/ProgressContext'
 import { useProgress } from './state/useProgress'
 import { SettingsProvider } from './state/SettingsContext'
@@ -51,6 +52,8 @@ function Page() {
   const [sharing, setSharing] = useState(false)
   // Széles nézetben a fa kártyája pontosan olyan magas, mint a kalendáriumtábla.
   const [boardRef, boardHeight] = useElementHeight<HTMLElement>()
+  // A fejléc magassága (egy vagy két sor) is számít, hogy a tábla görgetés nélkül kiférjen.
+  const [headerRef, headerHeight] = useElementHeight<HTMLElement>()
 
   // Az első nyitásnál a dialógus megvárja, amíg az ajtó kitárul (0,8 s az animáció).
   const openTimer = useRef<number | undefined>(undefined)
@@ -102,13 +105,16 @@ function Page() {
     <>
       <Snowfall />
       <main>
-        <Header>
+        <Header ref={headerRef}>
           <Countdown target={countdownTarget()} />
         </Header>
         <div
           className={`${styles.layout} ${beforeStart ? styles.withBanner : ''}`}
           style={
-            boardHeight > 0 ? ({ '--board-h': `${boardHeight}px` } as CSSProperties) : undefined
+            {
+              ...(boardHeight > 0 ? { '--board-h': `${boardHeight}px` } : {}),
+              ...(headerHeight > 0 ? { '--header-h': `${headerHeight}px` } : {}),
+            } as CSSProperties
           }
         >
           <Calendar
@@ -138,7 +144,9 @@ export default function App() {
       <SoundManager />
       <I18nProvider>
         <ProgressProvider>
-          <Page />
+          <CloudProvider>
+            <Page />
+          </CloudProvider>
         </ProgressProvider>
       </I18nProvider>
     </SettingsProvider>
